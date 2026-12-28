@@ -1,8 +1,8 @@
 # MeltyCat Cattery
 
-Cats and accessories people made for [MeltyCat](https://meltycat.app). They show up on [Skins](https://meltycat.app/skins/): anyone can take a cat home into the app, and try any accessory on any cat.
+Cats, accessories and perches people made for [MeltyCat](https://meltycat.app). They show up on [Skins](https://meltycat.app/skins/): anyone can take a cat or a perch home into the app, and try any accessory on any cat.
 
-人们给 MeltyCat 做的猫和配饰。它们会出现在 [皮肤](https://meltycat.app/zh/skins/) 页面上：谁都可以把猫领回自己的 MeltyCat，也可以把任何一件配饰试戴到任何一只猫身上。
+人们给 MeltyCat 做的猫、配饰和猫架。它们会出现在 [皮肤](https://meltycat.app/zh/skins/) 页面上：谁都可以把猫和猫架领回自己的 MeltyCat，也可以把任何一件配饰试戴到任何一只猫身上。
 
 Like it? A ⭐ helps more people find these cats. 喜欢的话点个 Star ⭐，能让更多人看到这些猫。
 
@@ -117,6 +117,28 @@ accessories/witch-hat/
   调整会跟着配饰走：在皮肤页面调的颜色、大小、位置、角度都会带上。换个颜色也可以是一件新配饰，但不能只是照搬；这由维护者判断。
 - A cat wears up to eight accessories. A cat that comes with its own accessories keeps them as part of the cat; they aren't split out as separate accessories.
 
+## Share a perch · 投稿猫架
+
+A perch is the board the cat lies on when a window fills the screen (MeltyCat 0.9 or later). Make one on [Skins](https://meltycat.app/skins/#perches): **Remix** puts a board, cups and cords together in any colours, and **Ask an AI** gives you a guide for a shape of your own. Then share it the same three ways as a cat.
+猫架是窗口铺满屏幕时猫趴的那块板子（要 MeltyCat 0.9 及以后）。在 [皮肤](https://meltycat.app/zh/skins/#perches) 页面上做一块：**二创** 可以换板子、吸盘、挂绳和颜色，**请 AI 帮你画** 会给你一份指南，画什么形状都行。然后用和猫一样的三种方式投稿。
+
+1. **The form:** on Skins, press **Share → Your perch**, copy it, and paste it into [this form](https://github.com/viztopia/meltycat-cattery/issues/new?template=submit-perch.yml).
+   **表单**：在皮肤页面点 **投稿 → 你的猫架**，复制，然后粘贴到 [这个表单](https://github.com/viztopia/meltycat-cattery/issues/new?template=submit-perch.yml)。
+2. **Your AI agent:** the same dialog has a prompt for your agent, with your perch in it when you're remixing.
+   **你的 AI**：同一个窗口里有给 AI 的提示词，二创时里面已经带着你的猫架。
+3. **A pull request by hand**, adding one folder under `perches/`:
+   **自己开 PR**，在 `perches/` 下加一个文件夹：
+
+```
+perches/surfboard/
+  perch.meltyperch   the perch, as saved from the Skins page
+  meta.json          the rest, as for a cat
+```
+
+- **Author** comes from `author` inside `perch.meltyperch`, and has to be there. **name** in `meta.json` is optional; without it, the perch's own `name` is used.
+- `perch.meltyperch` is checked with the Skins page's own code for perches. The format is in [the perch guide](https://meltycat.app/perches/guide.md).
+- The folder name can't be one of the built-in perches' (`maple`, `honey`, …). An exact copy of a built-in perch, or of one already here, is turned away.
+
 ## Which licence · 选哪个协议
 
 - **CC BY 4.0** (the default): anyone may use, share and change your cat, as long as they credit you. Good if you'd like your cat to travel and keep your name on it.
@@ -131,4 +153,4 @@ The scripts, tests and workflow in this repository are MIT; see [LICENSE](LICENS
 
 ## How it is served
 
-Cloudflare Pages builds this repository with `node scripts/build.mjs` and serves `dist/` at `data.meltycat.app`: `index.json` lists every cat and every accessory, newest first; each skin is at `cats/<id>.meltycat` and each accessory at `accessories/<id>.json`.
+Cloudflare Pages builds this repository with `node scripts/build.mjs` and serves `dist/` at `data.meltycat.app`: `index.json` lists every cat, accessory and perch, newest first; each skin is at `cats/<id>.meltycat`, each accessory at `accessories/<id>.json` and each perch at `perches/<id>.meltyperch`.
