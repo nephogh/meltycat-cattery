@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {loadParser, loadWardrobe, collect, build} from '../scripts/build.mjs';
+import {loadParser, loadWardrobe, loadPerches, collect, build} from '../scripts/build.mjs';
 
-let parseSkin, wardrobe;
-before(async () => { [parseSkin, wardrobe] = await Promise.all([loadParser(), loadWardrobe()]); });
+let parseSkin, wardrobe, shelf;
+before(async () => { [parseSkin, wardrobe, shelf] = await Promise.all([loadParser(), loadWardrobe(), loadPerches()]); });
 
 const skin = (extra = {}) => JSON.stringify({
   format: 'meltycat-skin', formatVersion: 1, name: 'Test', author: 'someone', body: 'shorthair',
@@ -235,4 +235,56 @@ test('a changed accessory keeps its source licence or a stricter one', () => {
   assert.deepEqual(pair('CC0-1.0', 'CC-BY-4.0'), []);
   assert.match(pair('CC-BY-4.0', 'CC0-1.0')[0], /licence/);
   assert.match(pair('CC-BY-NC-4.0', 'CC-BY-4.0')[0], /licence/);
+});
+
+// Perches: perches/<id>/perch.meltyperch, read with meltycat.app's own code for them, and meta.json.
+const plank = (color = '#EAD7B7') => ({color, path: 'M -54 72 L 152 72 L 152 106 L -54 106 Z', stroke: '#AE9369', strokeWidth: 1});
+const perch = (extra = {}) => JSON.stringify({format: 'meltycat-perch', formatVersion: 1, name: 'Surfboard', author: 'someone', shapes: [plank()], ...extra});
+function loft(perches) {
+  const root = repo({cat: {'cat.meltycat': skin(), 'meta.json': meta()}});
+  for (const [id, files] of Object.entries(perches)) {
+    fs.mkdirSync(path.join(root, 'perches', id), {recursive: true});
+    for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(root, 'perches', id, name), text);
+  }
+  return root;
+}
+const loftOf = perches => collect(loft(perches), parseSkin, wardrobe, shelf);
+const loftErrors = perches => loftOf(perches).errors;
+
+test('a good perch passes and lands in the index', () => {
+  const {perches, errors} = loftOf({surfboard: {'perch.meltyperch': perch(), 'meta.json': meta({tags: ['sea']})}});
+  assert.deepEqual(errors, []);
+  assert.deepEqual(perches, [{id: 'surfboard', name: 'Surfboard', author: 'someone', line: {en: 'A test cat.', 'zh-CN': '一只测试猫。'}, tags: ['sea'],
+    licence: 'CC-BY-4.0', date: '2026-12-01', file: 'perches/surfboard.meltyperch'}]);
+  assert.equal(loftOf({a: {'perch.meltyperch': perch(), 'meta.json': meta({name: {en: 'Board', 'zh-CN': '冲浪板'}})}}).perches[0].name['zh-CN'], '冲浪板');
+});
+
+test('a perch the site or the apps cannot read is reported with its folder', () => {
+  const bad = (text, extra) => loftErrors({a: {'perch.meltyperch': text, 'meta.json': meta(extra)}})[0];
+  assert.match(bad('{'), /^perches\/a\/perch\.meltyperch: not valid JSON/);
+  assert.match(bad(skin()), /^perches\/a\/perch\.meltyperch: format/);
+  assert.match(bad(perch({shapes: []})), /shapes/);
+  assert.match(bad(perch({shapes: [plank('pink')]})), /shapes\[0\]\.color/);
+  assert.match(bad(perch({author: undefined})), /author/);
+  assert.match(bad(perch(), {licence: 'GPL'}), /^perches\/a\/meta\.json: licence/);
+  assert.match(bad(perch(), {line: undefined}), /^perches\/a\/meta\.json: line/);
+});
+
+test('a perch folder holds perch.meltyperch and meta.json only, and is no built-in one', () => {
+  assert.match(loftErrors({a: {'perch.meltyperch': perch()}})[0], /meta\.json: missing/);
+  assert.match(loftErrors({a: {'perch.meltyperch': perch(), 'meta.json': meta(), 'x.png': ''}})[0], /x\.png: not allowed/);
+  assert.match(loftErrors({maple: {'perch.meltyperch': perch(), 'meta.json': meta()}})[0], /built-in/);
+  assert.match(loftErrors({a: {'perch.meltyperch': shelf.file(shelf.start('honey'), 'Mine', 'me'), 'meta.json': meta()}})[0], /same as the built-in honey/);
+  assert.match(loftErrors({a: {'perch.meltyperch': perch(), 'meta.json': meta()}, b: {'perch.meltyperch': perch({name: 'Other'}), 'meta.json': meta()}})[0], /perches\/b.*same as perches\/a/);
+});
+
+test('build writes the perches and lists them newest first; without any, an empty list', () => {
+  const root = loft({old: {'perch.meltyperch': perch(), 'meta.json': meta({date: '2026-11-01'})},
+    young: {'perch.meltyperch': perch({shapes: [plank('#112233')]}), 'meta.json': meta()}}), out = path.join(root, 'dist');
+  build(root, out, parseSkin, wardrobe, shelf);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8')).perches.map(p => p.id), ['young', 'old']);
+  assert.ok(fs.existsSync(path.join(out, 'perches', 'old.meltyperch')));
+  const bare = repo({cat: {'cat.meltycat': skin(), 'meta.json': meta()}});
+  build(bare, path.join(bare, 'dist'), parseSkin, wardrobe);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(bare, 'dist', 'index.json'), 'utf8')).perches, []);
 });

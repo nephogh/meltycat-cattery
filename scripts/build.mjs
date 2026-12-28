@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 
 const CAT_JS = 'https://meltycat.app/cat.js';
 const ITEMS_JS = 'https://meltycat.app/skins/items.js';
+const PERCHES_JS = 'https://meltycat.app/perches/parts.js';
 const LICENCES = ['CC0-1.0', 'CC-BY-4.0', 'CC-BY-NC-4.0'];
 const LANGS = ['en', 'zh-CN'];
 const LINE_MAX = 80;
@@ -14,6 +15,7 @@ const FILES = ['cat.meltycat', 'meta.json'];
 const NAME_MAX = 40, TAG_MAX = 20, TAGS_MAX = 5;
 const OUTFIT_KEYS = ['head', 'face', 'face-1', 'face-2', 'face-3', 'neck', 'back', 'tail'];
 const ITEM_FILES = ['item.json', 'meta.json'];
+const PERCH_FILES = ['perch.meltyperch', 'meta.json'];
 const AUTHOR_MAX = 40, MAX_WORN = 8;
 
 // A text is a plain string or one string per language.
@@ -39,6 +41,15 @@ export async function loadWardrobe(source = process.env.MELTYCAT_ITEMS_JS || ITE
   vm.createContext(context);
   vm.runInContext(`${code};globalThis.Wardrobe = Wardrobe;`, context);
   return context.Wardrobe;
+}
+
+// Perches are read by the Skins page's own code for them, which takes what the apps take.
+export async function loadPerches(source = process.env.MELTYCAT_PERCHES_JS || PERCHES_JS) {
+  const code = source.startsWith('http') ? await (await fetch(source)).text() : fs.readFileSync(source, 'utf8');
+  const context = {structuredClone};
+  vm.createContext(context);
+  vm.runInContext(`${code};globalThis.Perches = Perches;`, context);
+  return context.Perches;
 }
 
 function checkMeta(meta, keys = ['name', 'line', 'tags', 'licence', 'date']) {
@@ -112,7 +123,35 @@ function collectAccessories(root, parseSkin, wardrobe) {
   return {accessories: kept, errors};
 }
 
-export function collect(root, parseSkin, wardrobe) {
+function collectPerches(root, shelf) {
+  const perches = [], errors = [], hashOf = shapes => crypto.createHash('sha256').update(JSON.stringify(shapes)).digest('hex');
+  const dir = path.join(root, 'perches');
+  if (!fs.existsSync(dir)) return {perches, errors};
+  const seen = new Map(shelf.SETS.map(({id}) => [hashOf(shelf.bake(shelf.start(id))), `the built-in ${id}`]));
+  for (const id of fs.readdirSync(dir).filter(f => !f.startsWith('.')).sort()) {
+    const at = `perches/${id}`;
+    const problems = folderProblems(dir, id, at, PERCH_FILES);
+    if (problems.length) { errors.push(...problems); continue; }
+    if (shelf.SETS.some(s => s.id === id)) { errors.push(`${at}: the name of a built-in perch`); continue; }
+    let perch;
+    try { perch = shelf.open(fs.readFileSync(path.join(dir, id, 'perch.meltyperch'), 'utf8')); } catch (e) { errors.push(`${at}/perch.meltyperch: ${e.message}`); continue; }
+    if (!perch.author) { errors.push(`${at}/perch.meltyperch: author: who made it`); continue; }
+    const hash = hashOf(shelf.bake(perch.design));
+    if (seen.has(hash)) { errors.push(`${at}/perch.meltyperch: same as ${seen.get(hash)}`); continue; }
+    seen.set(hash, at);
+
+    let meta;
+    try { meta = JSON.parse(fs.readFileSync(path.join(dir, id, 'meta.json'), 'utf8')); } catch (e) { errors.push(`${at}/meta.json: ${e.message}`); continue; }
+    const metaProblems = meta && typeof meta === 'object' && !Array.isArray(meta) ? checkMeta(meta) : ['must be a JSON object'];
+    if (metaProblems.length) { errors.push(...metaProblems.map(p => `${at}/meta.json: ${p}`)); continue; }
+
+    perches.push({id, name: meta.name ?? perch.name, author: perch.author, line: meta.line, ...(meta.tags && {tags: meta.tags}),
+      licence: meta.licence, date: meta.date, file: `perches/${id}.meltyperch`});
+  }
+  return {perches, errors};
+}
+
+export function collect(root, parseSkin, wardrobe, shelf) {
   const cats = [], errors = [], seen = new Map();
   const dir = path.join(root, 'cats');
   for (const id of fs.readdirSync(dir).filter(f => !f.startsWith('.')).sort()) {
@@ -150,34 +189,39 @@ export function collect(root, parseSkin, wardrobe) {
       licence: meta.licence, date: meta.date, file: `cats/${id}.meltycat`});
   }
   const shop = wardrobe ? collectAccessories(root, parseSkin, wardrobe) : {accessories: [], errors: []};
-  return {cats, accessories: shop.accessories, errors: [...errors, ...shop.errors]};
+  const loft = shelf ? collectPerches(root, shelf) : {perches: [], errors: []};
+  return {cats, accessories: shop.accessories, perches: loft.perches, errors: [...errors, ...shop.errors, ...loft.errors]};
 }
 
 const newestFirst = (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id);
-export function build(root, out, parseSkin, wardrobe) {
-  const {cats, accessories, errors} = collect(root, parseSkin, wardrobe);
+export function build(root, out, parseSkin, wardrobe, shelf) {
+  const {cats, accessories, perches, errors} = collect(root, parseSkin, wardrobe, shelf);
   if (errors.length) throw new Error(errors.join('\n'));
   cats.sort(newestFirst);
   accessories.sort(newestFirst);
+  perches.sort(newestFirst);
   fs.rmSync(out, {recursive: true, force: true});
   fs.mkdirSync(path.join(out, 'cats'), {recursive: true});
   fs.mkdirSync(path.join(out, 'accessories'), {recursive: true});
+  fs.mkdirSync(path.join(out, 'perches'), {recursive: true});
   for (const cat of cats) fs.copyFileSync(path.join(root, 'cats', cat.id, 'cat.meltycat'), path.join(out, cat.file));
   for (const a of accessories) fs.copyFileSync(path.join(root, 'accessories', a.id, 'item.json'), path.join(out, a.file));
+  for (const p of perches) fs.copyFileSync(path.join(root, 'perches', p.id, 'perch.meltyperch'), path.join(out, p.file));
   for (const extra of ['_headers', '_redirects']) {
     if (fs.existsSync(path.join(root, extra))) fs.copyFileSync(path.join(root, extra), path.join(out, extra));
   }
-  fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({version: 1, cats, accessories}, null, 1) + '\n');
-  return {cats, accessories};
+  fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({version: 1, cats, accessories, perches}, null, 1) + '\n');
+  return {cats, accessories, perches};
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   try {
-    // The wardrobe code is only needed once there are accessories to check.
-    const [parseSkin, wardrobe] = await Promise.all([loadParser(), fs.existsSync(path.join(root, 'accessories')) ? loadWardrobe() : null]);
-    const {cats, accessories} = build(root, path.join(root, 'dist'), parseSkin, wardrobe);
-    console.log(`${cats.length} cats, ${accessories.length} accessories → dist/index.json`);
+    // The code for accessories and for perches is only needed once there are some to check.
+    const some = dir => fs.existsSync(path.join(root, dir));
+    const [parseSkin, wardrobe, shelf] = await Promise.all([loadParser(), some('accessories') ? loadWardrobe() : null, some('perches') ? loadPerches() : null]);
+    const {cats, accessories, perches} = build(root, path.join(root, 'dist'), parseSkin, wardrobe, shelf);
+    console.log(`${cats.length} cats, ${accessories.length} accessories, ${perches.length} perches → dist/index.json`);
   } catch (e) {
     console.error(e.message);
     process.exit(1);

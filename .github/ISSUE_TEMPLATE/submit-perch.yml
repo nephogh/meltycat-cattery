@@ -1,0 +1,58 @@
+name: Share a perch · 投稿一块猫架
+description: Put your perch on meltycat.app/skins for anyone's cat to lie on. 把你的猫架放到 meltycat.app/skins，谁家的猫都能趴。
+title: "Perch: "
+labels: ["perch-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        On [meltycat.app/skins](https://meltycat.app/skins/#perches), press **Share → Your perch**. While remixing a perch, press **Copy my perch**; with a .meltyperch file, press **Choose file…** and then the copy button. Paste it below. A maintainer checks it and adds it.
+        在 [meltycat.app/zh/skins](https://meltycat.app/zh/skins/#perches) 上点 **投稿 → 你的猫架**。正在二创一块猫架，就点 **复制我的猫架**；手里是 .meltyperch 文件，就点 **选择文件…**，再点复制。把复制的内容贴到下面，维护者检查后会把它放进来。
+  - type: input
+    id: name
+    attributes:
+      label: Name · 名字
+      description: Up to 40 characters. 最多 40 个字。
+    validations:
+      required: true
+  - type: input
+    id: line
+    attributes:
+      label: One line about it · 一句话介绍
+      description: Up to 80 characters, in English, Chinese, or both. 最多 80 个字，中文、英文或两种都写。
+    validations:
+      required: true
+  - type: input
+    id: tags
+    attributes:
+      label: Tags · 标签
+      description: Up to 5, separated by commas, for example "wood, cosy". 最多 5 个，用逗号分开，比如「木头, 冬天」。
+  - type: dropdown
+    id: licence
+    attributes:
+      label: Licence · 协议
+      description: |
+        **CC BY 4.0** (default): anyone may use, share and change it, as long as they credit you. **CC0**: no credit needed. **CC BY-NC 4.0**: credit you, and not for commercial use.
+        **CC BY 4.0**（默认）：别人可以使用、转发、修改，但要署上你的名字。**CC0**：不用署名。**CC BY-NC 4.0**：要署名，并且不能商用。
+      options:
+        - CC BY 4.0
+        - CC0
+        - CC BY-NC 4.0
+      default: 0
+    validations:
+      required: true
+  - type: textarea
+    id: perch
+    attributes:
+      label: The perch · 猫架
+      description: "Paste what you copied on Skins: the perch itself, not the prompt for your AI. 粘贴在皮肤页面复制的猫架，不是给 AI 的提示词。"
+      render: json
+    validations:
+      required: true
+  - type: checkboxes
+    id: share
+    attributes:
+      label: Sharing · 分享
+      options:
+        - label: I made this (or may share it) and I'm happy for it to be listed publicly under the licence above. 这块猫架是我做的（或者我有权分享），我同意它按上面的协议公开展示。
+          required: true
