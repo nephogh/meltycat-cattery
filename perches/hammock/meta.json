@@ -1,0 +1,22 @@
+{
+ "name": {
+  "en": "Hammock",
+  "zh-CN": "吊床"
+ },
+ "line": {
+  "en": "On holiday. It's Tuesday.",
+  "zh-CN": "在度假。今天星期二。"
+ },
+ "tags": [
+  {
+   "en": "Hammock",
+   "zh-CN": "吊床"
+  },
+  {
+   "en": "Everyday",
+   "zh-CN": "日常"
+  }
+ ],
+ "licence": "CC-BY-4.0",
+ "date": "2026-12-29"
+}
