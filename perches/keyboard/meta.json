@@ -1,0 +1,22 @@
+{
+ "name": {
+  "en": "Keyboard",
+  "zh-CN": "键盘"
+ },
+ "line": {
+  "en": "Answered that email for you: jjjjjjjjj",
+  "zh-CN": "邮件替你回了：jjjjjjjjj"
+ },
+ "tags": [
+  {
+   "en": "Keyboard",
+   "zh-CN": "键盘"
+  },
+  {
+   "en": "Everyday",
+   "zh-CN": "日常"
+  }
+ ],
+ "licence": "CC-BY-4.0",
+ "date": "2026-12-29"
+}

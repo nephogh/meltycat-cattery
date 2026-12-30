@@ -275,7 +275,14 @@ test('a perch folder holds perch.meltyperch and meta.json only, and is no built-
   assert.match(loftErrors({a: {'perch.meltyperch': perch(), 'meta.json': meta(), 'x.png': ''}})[0], /x\.png: not allowed/);
   assert.match(loftErrors({maple: {'perch.meltyperch': perch(), 'meta.json': meta()}})[0], /built-in/);
   assert.match(loftErrors({a: {'perch.meltyperch': shelf.file(shelf.start('honey'), 'Mine', 'me'), 'meta.json': meta()}})[0], /same as the built-in honey/);
+  for (const w of shelf.ways(shelf.start('honey')).slice(1)) assert.match(loftErrors({a: {'perch.meltyperch': shelf.file(w.design, 'Mine', 'me'), 'meta.json': meta()}})[0], /same as the built-in honey/);
   assert.match(loftErrors({a: {'perch.meltyperch': perch(), 'meta.json': meta()}, b: {'perch.meltyperch': perch({name: 'Other'}), 'meta.json': meta()}})[0], /perches\/b.*same as perches\/a/);
+});
+
+test('a perch may come in other colours, and a slip in them is reported', () => {
+  const [{color}] = JSON.parse(perch()).shapes, way = {name: {en: 'Blue', 'zh-CN': '蓝'}, colors: {[color]: '#4477CC'}};
+  assert.deepEqual(loftErrors({a: {'perch.meltyperch': perch({colorways: [way]}), 'meta.json': meta()}}), []);
+  assert.match(loftErrors({a: {'perch.meltyperch': perch({colorways: [way, way]}), 'meta.json': meta()}})[0], /^perches\/a\/perch\.meltyperch: colorways\[1\]: the same as/);
 });
 
 test('build writes the perches and lists them newest first; without any, an empty list', () => {

@@ -137,6 +137,8 @@ perches/surfboard/
 
 - **Author** comes from `author` inside `perch.meltyperch`, and has to be there. **name** in `meta.json` is optional; without it, the perch's own `name` is used.
 - `perch.meltyperch` is checked with the Skins page's own code for perches. The format is in [the perch guide](https://meltycat.app/perches/guide.md).
+- **colorways** (optional): 1 to 6 more palettes in `perch.meltyperch`, each with a `name` (up to 20 characters) and `colors` saying what each colour of the drawing turns into. Skins shows them as buttons, and the one picked is the one taken home. Two or more palettes for a perch are welcome.
+  **colorways**（可选）：在 `perch.meltyperch` 里再配 1 到 6 套颜色，每套写 `name`（最多 20 个字符）和 `colors`，`colors` 写清原来的哪个颜色换成什么。皮肤页面会排成按钮，点哪套，带回家的就是哪套。最好每个猫架都有两套以上。
 - The folder name can't be one of the built-in perches' (`maple`, `honey`, …). An exact copy of a built-in perch, or of one already here, is turned away.
 
 ## Which licence · 选哪个协议

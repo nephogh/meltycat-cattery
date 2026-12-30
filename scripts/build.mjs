@@ -127,7 +127,7 @@ function collectPerches(root, shelf) {
   const perches = [], errors = [], hashOf = shapes => crypto.createHash('sha256').update(JSON.stringify(shapes)).digest('hex');
   const dir = path.join(root, 'perches');
   if (!fs.existsSync(dir)) return {perches, errors};
-  const seen = new Map(shelf.SETS.map(({id}) => [hashOf(shelf.bake(shelf.start(id))), `the built-in ${id}`]));
+  const seen = new Map(shelf.SETS.flatMap(({id}) => shelf.ways(shelf.start(id)).map(w => [hashOf(shelf.bake(w.design)), `the built-in ${id}`])));
   for (const id of fs.readdirSync(dir).filter(f => !f.startsWith('.')).sort()) {
     const at = `perches/${id}`;
     const problems = folderProblems(dir, id, at, PERCH_FILES);
